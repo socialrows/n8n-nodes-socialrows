@@ -1,6 +1,6 @@
 {
 	"name": "@socialrows/n8n-nodes-socialrows",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "n8n node for live public data from Instagram, TikTok, YouTube, X (Twitter), Facebook, Reddit, Threads, Bluesky and LinkedIn: posts, comments, profiles, transcripts, search and ads",
 	"license": "MIT",
 	"homepage": "https://socialrows.com",

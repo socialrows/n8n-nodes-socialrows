@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- First version published by GitHub Actions, with a provenance statement
+
 ## 1.0.0
 
 - SocialRows node: 136 operations on 9 platforms
