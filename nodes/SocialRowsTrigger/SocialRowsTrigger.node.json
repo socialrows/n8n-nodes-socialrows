@@ -1,0 +1,11 @@
+{
+	"node": "@socialrows/n8n-nodes-socialrows.socialRowsTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Marketing & Content", "Analytics"],
+	"alias": ["instagram", "tiktok", "youtube", "twitter", "x", "facebook", "reddit", "threads", "bluesky", "linkedin", "social media", "new post", "monitor", "mentions"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://socialrows.com/docs" }],
+		"primaryDocumentation": [{ "url": "https://github.com/socialrows/n8n-nodes-socialrows#readme" }]
+	}
+}

@@ -1,0 +1,69 @@
+{
+	"name": "@socialrows/n8n-nodes-socialrows",
+	"version": "1.0.0",
+	"description": "n8n node for live public data from Instagram, TikTok, YouTube, X (Twitter), Facebook, Reddit, Threads, Bluesky and LinkedIn: posts, comments, profiles, transcripts, search and ads",
+	"license": "MIT",
+	"homepage": "https://socialrows.com",
+	"keywords": [
+		"n8n-community-node-package",
+		"socialrows",
+		"social media",
+		"social media scraper",
+		"instagram",
+		"instagram scraper",
+		"tiktok",
+		"tiktok scraper",
+		"youtube transcript",
+		"twitter",
+		"reddit",
+		"facebook",
+		"linkedin"
+	],
+	"author": {
+		"name": "SocialRows",
+		"email": "hello@socialrows.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/socialrows/n8n-nodes-socialrows.git"
+	},
+	"bugs": {
+		"url": "https://github.com/socialrows/n8n-nodes-socialrows/issues"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/SocialRowsApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/SocialRows/SocialRows.node.js",
+			"dist/nodes/SocialRowsTrigger/SocialRowsTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "*",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}
