@@ -61,7 +61,8 @@ export class SocialRowsTrigger implements INodeType {
 		group: ['trigger'],
 		version: 1,
 		subtitle: '={{$parameter["event"]}}',
-		description: 'Starts the workflow when there is a new post on a social platform',
+		description:
+			'Get live data from Instagram, TikTok, YouTube, X, Reddit and more, or start a workflow on new posts',
 		defaults: {
 			name: 'SocialRows Trigger',
 		},
