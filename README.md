@@ -50,6 +50,8 @@ You can also give the node to an AI agent in n8n as a tool.
 
 The first check after you activate the workflow only remembers what is already there. From then on you get every new post once.
 
+A check loads one page of posts. If all of them are new, it loads more pages until it reaches posts it already knows, at most 5 per check. Threads, LinkedIn and search on Bluesky only have one page. If a check may have missed posts, the first post it returns has a `notice` that says so. For busy subreddits and common words, check more often.
+
 ## Example workflows
 
 **Tell the team when somebody mentions your brand**
@@ -63,9 +65,11 @@ SocialRows Trigger (New Post by Account, YouTube) > SocialRows (YouTube, Get Tra
 
 ## Costs
 
-The first 100 requests are free. After that you buy credits once, they never expire. Most operations cost 1 or 2 credits per page of results, and the number is shown next to each operation. Failed and empty requests are free. See [pricing](https://socialrows.com/pricing).
+The first 100 credits are free. After that you buy credits once, they never expire. Most operations cost 1 or 2 credits per page of results, and the number is shown next to each operation. Failed and empty requests are free. See [pricing](https://socialrows.com/pricing).
 
 **Return All** can load thousands of pages for a big account. Set **Maximum Pages** in the options to keep control.
+
+Every page the trigger loads costs credits too: 1 per page, or 2 for search on X. Most checks need one page, busy topics up to 5.
 
 ## Compatibility
 

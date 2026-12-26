@@ -24,7 +24,7 @@ export class SocialRowsApi implements ICredentialType {
 			default: '',
 			required: true,
 			description:
-				'Get a free key at <a href="https://socialrows.com/dashboard/api-keys">socialrows.com</a>. The first 100 requests are free, no card needed.',
+				'Get a free key at <a href="https://socialrows.com/dashboard/api-keys">socialrows.com</a>. The first 100 credits are free, no card needed.',
 		},
 	];
 

@@ -13,12 +13,17 @@ import { simplify } from '../SocialRows/simplify';
 /** How many posts are remembered, so nothing starts the workflow twice. */
 const REMEMBER = 2000;
 
+/** The most pages one check loads, so a very busy topic can't use up the credits. */
+const MAX_PAGES = 5;
+
 const HOUR = 3_600_000;
 
 interface Source {
 	path: string;
 	/** Puts the newest first where the platform has a choice. */
 	extra?: IDataObject;
+	/** There is only one page, so it can be too short for everything new. */
+	single?: boolean;
 }
 
 const SOURCES: Record<string, Record<string, Source>> = {
@@ -26,17 +31,17 @@ const SOURCES: Record<string, Record<string, Source>> = {
 		bluesky: { path: 'bluesky/posts' },
 		facebook: { path: 'facebook/posts' },
 		instagram: { path: 'instagram/posts' },
-		linkedin: { path: 'linkedin/posts' },
+		linkedin: { path: 'linkedin/posts', single: true },
 		reddit: { path: 'reddit/posts', extra: { sort: 'new' } },
-		threads: { path: 'threads/posts' },
+		threads: { path: 'threads/posts', single: true },
 		tiktok: { path: 'tiktok/posts' },
 		x: { path: 'x/posts' },
 		youtube: { path: 'youtube/posts' },
 	},
 	search: {
-		bluesky: { path: 'bluesky/search', extra: { sort: 'latest' } },
+		bluesky: { path: 'bluesky/search', extra: { sort: 'latest' }, single: true },
 		reddit: { path: 'reddit/search', extra: { sort: 'new' } },
-		threads: { path: 'threads/search' },
+		threads: { path: 'threads/search', single: true },
 		x: { path: 'x/search', extra: { sort: 'latest' } },
 	},
 	subreddit: {
@@ -78,7 +83,7 @@ export class SocialRowsTrigger implements INodeType {
 		properties: [
 			{
 				displayName:
-					'Every check costs 1 credit, for search on X 3 credits. Checking every hour uses about 720 credits a month.',
+					`Every page of posts costs 1 credit, for search on X 2 credits. A check usually loads one page, so checking every hour uses about 720 credits a month. If there are more new posts than fit on a page, a check loads up to ${MAX_PAGES} pages.`,
 				name: 'costNotice',
 				type: 'notice',
 				default: '',
@@ -188,10 +193,15 @@ export class SocialRowsTrigger implements INodeType {
 			event === 'subreddit' ? 'reddit' : (this.getNodeParameter('platform') as string);
 		const option = { post: 'username', search: 'query', subreddit: 'subreddit' }[event] as string;
 		const value = (this.getNodeParameter(option) as string).trim();
-		const { path, extra } = SOURCES[event][platform];
+		const { path, extra, single } = SOURCES[event][platform];
 
-		const answer = await request.call(this, path, { [option]: value, ...extra });
-		const rows = (answer.data as IDataObject[]).filter((row) => row.platform_content_id);
+		const load = async (cursor?: string) => {
+			const qs = { [option]: value, ...extra, ...(cursor ? { cursor } : {}) };
+			const answer = await request.call(this, path, qs);
+			const rows = (answer.data as IDataObject[]).filter((row) => row.platform_content_id);
+			return { rows, next: answer.next_cursor as string | null };
+		};
+		let { rows, next } = await load();
 		const give = (list: IDataObject[]) =>
 			list.length
 				? [
@@ -206,21 +216,63 @@ export class SocialRowsTrigger implements INodeType {
 
 		const state = this.getWorkflowStaticData('node') as State;
 		const source = `${path} ${value}`;
-		const ids = rows.map((row) => String(row.platform_content_id));
+		const id = (row: IDataObject) => String(row.platform_content_id);
 		if (state.source !== source || !state.seen || !state.since) {
 			// The first check only remembers what is already there.
-			Object.assign(state, { source, since: Date.now(), seen: ids });
+			Object.assign(state, { source, since: Date.now(), seen: rows.map(id) });
 			return null;
 		}
 		const seen = new Set(state.seen);
 		const start = state.since - HOUR;
-		const fresh = rows.filter((row) => {
-			if (seen.has(String(row.platform_content_id))) return false;
+		const time = (row: IDataObject) =>
+			row.published_at ? Date.parse(row.published_at as string) : NaN;
+		const isNew = (row: IDataObject) => {
+			if (seen.has(id(row))) return false;
 			// When somebody deletes a post, an older one moves up into the list. That isn't new.
-			const at = row.published_at ? Date.parse(row.published_at as string) : NaN;
+			const at = time(row);
 			return Number.isNaN(at) || at >= start;
-		});
-		state.seen = [...new Set([...ids, ...state.seen])].slice(0, REMEMBER);
-		return give(fresh.reverse());
+		};
+		// The end of a page tells if the known posts are reached. Pinned posts and reposts can be old anywhere.
+		const allNew = (page: IDataObject[]) => {
+			const own = page.filter((row) => !row.is_pinned && !row.is_repost);
+			const last = own.pop() ?? page[page.length - 1];
+			if (!last || !isNew(last)) return false;
+			// From before the start and next to known posts: an older post moved up, so there is nothing new behind it.
+			return (
+				time(last) >= (state.since as number) ||
+				!page.some((row) => !row.is_pinned && seen.has(id(row)))
+			);
+		};
+
+		const found = new Map(rows.map((row) => [id(row), row]));
+		let more = allNew(rows);
+		let missing = more && single ? 'this source only shows its newest posts' : '';
+		for (let page = 1; more && next; page++) {
+			if (page === MAX_PAGES) {
+				missing = `one check loads at most ${MAX_PAGES} pages`;
+				break;
+			}
+			const cursor: string = next;
+			try {
+				({ rows, next } = await load(cursor));
+			} catch (error) {
+				// The pages so far were paid for, so they are kept.
+				missing = `a page didn't load: ${(error as Error).message}`;
+				break;
+			}
+			const before = found.size;
+			for (const row of rows) if (!found.has(id(row))) found.set(id(row), row);
+			more = found.size > before && next !== cursor && allNew(rows);
+		}
+
+		const fresh = [...found.values()].filter(isNew).reverse();
+		state.seen = [...new Set([...found.keys(), ...state.seen])].slice(0, REMEMBER);
+		const out = give(fresh);
+		if (out && missing) {
+			const notice = `Older new posts may be missing, because ${missing}. Check more often to get all of them.`;
+			this.logger.warn(`SocialRows Trigger, ${source}: ${notice}`);
+			out[0][0].json = { ...out[0][0].json, notice };
+		}
+		return out;
 	}
 }
